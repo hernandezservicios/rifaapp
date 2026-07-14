@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rifa Online</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --noche:#14132B;
+    --superficie:#1F1E45;
+    --superficie-alta:#2A2960;
+    --dorado:#E8B34C;
+    --dorado-suave:#F4D89A;
+    --crema:#F5F1E6;
+    --rojo:#C1443B;
+    --gris-reservado:#6B6890;
+    --verde-disp:#3E9A6D;
+    --linea:rgba(245,241,230,0.14);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--noche);
+    color:var(--crema);
+    font-family:'Work Sans', sans-serif;
+    min-height:100vh;
+  }
+  .fondo-textura{
+    position:fixed; inset:0; z-index:-1;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(232,179,76,0.07), transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(232,179,76,0.05), transparent 40%);
+  }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    padding:56px 20px 40px;
+    text-align:center;
+    border-bottom:2px dashed var(--linea);
+    position:relative;
+  }
+  .eyebrow{
+    font-family:'Space Mono', monospace;
+    letter-spacing:0.25em;
+    text-transform:uppercase;
+    color:var(--dorado);
+    font-size:12px;
+    margin-bottom:14px;
+  }
+  h1.titulo-rifa{
+    font-family:'Anton', sans-serif;
+    font-weight:400;
+    font-size:clamp(38px, 8vw, 76px);
+    line-height:0.95;
+    margin:0 0 12px;
+    letter-spacing:0.01em;
+    color:var(--crema);
+    text-shadow: 3px 3px 0 rgba(232,179,76,0.25);
+  }
+  .premio{
+    font-size:18px;
+    color:var(--dorado-suave);
+    max-width:520px;
+    margin:0 auto 22px;
+  }
+  .datos-rifa{
+    display:flex; gap:28px; justify-content:center; flex-wrap:wrap;
+    font-family:'Space Mono', monospace;
+    font-size:13px;
+    color:var(--crema);
+    opacity:0.85;
+  }
+  .datos-rifa strong{ color:var(--dorado); }
+
+  /* ---------- LEYENDA ---------- */
+  .leyenda{
+    display:flex; gap:22px; justify-content:center; flex-wrap:wrap;
+    padding:22px 20px 0;
+    font-size:13px;
+  }
+  .leyenda span{ display:flex; align-items:center; gap:8px; }
+  .punto{ width:12px; height:12px; border-radius:3px; display:inline-block; }
+  .punto.disp{ background:var(--verde-disp); }
+  .punto.res{ background:var(--gris-reservado); }
+  .punto.pag{ background:var(--rojo); }
+
+  /* ---------- GRID DE BOLETOS ---------- */
+  .contenedor-grid{
+    max-width:920px;
+    margin:30px auto;
+    padding:0 20px 20px;
+  }
+  #buscador{
+    width:100%;
+    padding:12px 16px;
+    background:var(--superficie);
+    border:1px solid var(--linea);
+    border-radius:8px;
+    color:var(--crema);
+    font-family:'Space Mono', monospace;
+    font-size:14px;
+    margin-bottom:18px;
+  }
+  #buscador::placeholder{ color:rgba(245,241,230,0.4); }
+
+  .grid-boletos{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(64px, 1fr));
+    gap:10px;
+  }
+  .boleto{
+    position:relative;
+    aspect-ratio:1/1;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Space Mono', monospace;
+    font-weight:700;
+    font-size:15px;
+    border-radius:8px;
+    border:2px dashed rgba(245,241,230,0.25);
+    cursor:pointer;
+    background:var(--superficie);
+    color:var(--crema);
+    transition:transform .12s ease, background .15s ease, border-color .15s ease;
+    user-select:none;
+  }
+  .boleto:hover{ transform:translateY(-2px); }
+  .boleto.disponible{ border-color:var(--verde-disp); }
+  .boleto.reservado{
+    background:var(--gris-reservado);
+    border-style:solid; border-color:var(--gris-reservado);
+    color:rgba(245,241,230,0.6);
+    cursor:not-allowed;
+  }
+  .boleto.pagado{
+    background:var(--rojo);
+    border-style:solid; border-color:var(--rojo);
+    color:rgba(245,241,230,0.75);
+    cursor:not-allowed;
+  }
+  .boleto.seleccionado{
+    background:var(--dorado);
+    border-style:solid; border-color:var(--dorado);
+    color:var(--noche);
+    transform:translateY(-2px);
+    box-shadow:0 6px 14px rgba(232,179,76,0.35);
+  }
+  .boleto.oculto{ display:none; }
+
+  /* ---------- BARRA FLOTANTE DE SELECCIÓN ---------- */
+  .barra-seleccion{
+    position:sticky;
+    bottom:16px;
+    margin:24px auto 0;
+    max-width:880px;
+    background:var(--superficie-alta);
+    border:2px dashed var(--dorado);
+    border-radius:12px;
+    padding:16px 20px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+    box-shadow:0 10px 30px rgba(0,0,0,0.4);
+  }
+  .barra-seleccion.oculta{ display:none; }
+  .resumen-seleccion{ font-family:'Space Mono', monospace; font-size:14px; }
+  .resumen-seleccion .total{ color:var(--dorado); font-weight:700; font-size:18px; }
+  .btn{
+    font-family:'Work Sans', sans-serif;
+    font-weight:600;
+    font-size:14px;
+    padding:12px 22px;
+    border-radius:8px;
+    border:none;
+    cursor:pointer;
+    transition:opacity .15s ease;
+  }
+  .btn:hover{ opacity:0.88; }
+  .btn-primario{ background:var(--dorado); color:var(--noche); }
+  .btn-secundario{ background:transparent; color:var(--crema); border:1px solid var(--linea); }
+
+  /* ---------- MODAL FORMULARIO ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(10,10,20,0.75);
+    display:flex; align-items:center; justify-content:center;
+    padding:20px; z-index:50;
+  }
+  .overlay.oculto{ display:none; }
+  .modal{
+    background:var(--superficie);
+    border:2px dashed var(--dorado);
+    border-radius:14px;
+    max-width:440px; width:100%;
+    padding:30px;
+  }
+  .modal h2{
+    font-family:'Anton', sans-serif;
+    font-weight:400;
+    font-size:26px;
+    margin:0 0 6px;
+  }
+  .modal p.subt{ color:rgba(245,241,230,0.7); font-size:14px; margin:0 0 20px; }
+  .campo{ margin-bottom:14px; }
+  .campo label{ display:block; font-size:12px; margin-bottom:6px; color:var(--dorado-suave); font-family:'Space Mono', monospace; }
+  .campo input{
+    width:100%; padding:12px 14px;
+    background:var(--noche); border:1px solid var(--linea);
+    border-radius:8px; color:var(--crema); font-size:14px;
+  }
+  .fila-modal{ display:flex; gap:12px; margin-top:20px; }
+  .fila-modal .btn{ flex:1; }
+  #mensajeModal{ font-size:13px; margin-top:12px; padding:10px; border-radius:8px; display:none; }
+  #mensajeModal.error{ display:block; background:rgba(193,68,59,0.2); color:#f1a49e; }
+  #mensajeModal.exito{ display:block; background:rgba(62,154,109,0.2); color:#8fd6ae; }
+
+  .cargando{ text-align:center; padding:60px 20px; opacity:0.6; font-family:'Space Mono', monospace; }
+  footer{ text-align:center; padding:30px 20px; font-size:12px; opacity:0.4; }
+</style>
+</head>
+<body>
+<div class="fondo-textura"></div>
+
+<div class="hero">
+  <div class="eyebrow">Boleto digital · Numerado y verificable</div>
+  <h1 class="titulo-rifa" id="tituloRifa">Cargando…</h1>
+  <p class="premio" id="premioRifa"></p>
+  <div class="datos-rifa">
+    <div>Precio: <strong id="precioRifa">—</strong></div>
+    <div>Sorteo: <strong id="fechaSorteo">—</strong></div>
+    <div>Contacto: <strong id="contactoRifa">—</strong></div>
+  </div>
+</div>
+
+<div class="leyenda">
+  <span><i class="punto disp"></i> Disponible</span>
+  <span><i class="punto res"></i> Reservado</span>
+  <span><i class="punto pag"></i> Vendido</span>
+</div>
+
+<div class="contenedor-grid">
+  <input type="text" id="buscador" placeholder="Buscar número de boleto…">
+  <div class="grid-boletos" id="gridBoletos">
+    <div class="cargando">Cargando boletos…</div>
+  </div>
+</div>
+
+<div class="barra-seleccion oculta" id="barraSeleccion">
+  <div class="resumen-seleccion">
+    <span id="cantidadSeleccion">0</span> boletos seleccionados —
+    <span class="total" id="totalSeleccion">RD$0</span>
+  </div>
+  <div style="display:flex; gap:10px;">
+    <button class="btn btn-secundario" id="btnLimpiar">Limpiar</button>
+    <button class="btn btn-primario" id="btnReservar">Apartar boletos</button>
+  </div>
+</div>
+
+<div class="overlay oculto" id="overlayModal">
+  <div class="modal">
+    <h2>Confirma tus datos</h2>
+    <p class="subt">Tus boletos quedarán reservados. Envía tu comprobante de pago al contacto indicado para confirmarlos.</p>
+    <div class="campo">
+      <label>Nombre completo</label>
+      <input type="text" id="campoNombre" placeholder="Ej: Juana Pérez">
+    </div>
+    <div class="campo">
+      <label>Teléfono / WhatsApp</label>
+      <input type="text" id="campoTelefono" placeholder="Ej: 809-555-0000">
+    </div>
+    <div class="campo">
+      <label>Correo (opcional)</label>
+      <input type="email" id="campoEmail" placeholder="Ej: correo@ejemplo.com">
+    </div>
+    <div id="mensajeModal"></div>
+    <div class="fila-modal">
+      <button class="btn btn-secundario" id="btnCancelarModal">Cancelar</button>
+      <button class="btn btn-primario" id="btnConfirmarModal">Confirmar reserva</button>
+    </div>
+  </div>
+</div>
+
+<footer>Sistema de rifas · Datos sincronizados con Google Sheets en tiempo real</footer>
+
+<script>
+// ============================================================
+// ¡IMPORTANTE! Pega aquí la URL de tu Apps Script publicado
+// (termina en /exec)
+// ============================================================
+const URL_API = "https://script.google.com/macros/s/AKfycbx4ypHCW0OJxXPkvFPCul-5qbDoneTorEzGEs6XsReKIs7OU_AgHtx1CitmHXY4NbAo/exec";
+
+let config = {};
+let boletos = [];
+let seleccionados = new Set();
+
+async function cargarDatos(){
+  const [resConfig, resBoletos] = await Promise.all([
+    fetch(URL_API + "?action=config").then(r => r.json()),
+    fetch(URL_API + "?action=boletos").then(r => r.json())
+  ]);
+  config = resConfig;
+  boletos = resBoletos.boletos || [];
+  pintarEncabezado();
+  pintarGrid();
+}
+
+function pintarEncabezado(){
+  document.getElementById("tituloRifa").textContent = config.nombreRifa || "Rifa Online";
+  document.getElementById("premioRifa").textContent = config.premio || "";
+  document.getElementById("precioRifa").textContent = (config.moneda || "") + (config.precioBoleto || "");
+  document.getElementById("fechaSorteo").textContent = config.fechaSorteo || "Por definir";
+  document.getElementById("contactoRifa").textContent = config.contacto || "—";
+}
+
+function pintarGrid(){
+  const grid = document.getElementById("gridBoletos");
+  grid.innerHTML = "";
+  boletos.forEach(b => {
+    const div = document.createElement("div");
+    const estadoClase = b.estado === "Pagado" ? "pagado" : b.estado === "Reservado" ? "reservado" : "disponible";
+    div.className = "boleto " + estadoClase;
+    div.textContent = b.numero;
+    div.dataset.numero = b.numero;
+    if (estadoClase === "disponible") {
+      div.addEventListener("click", () => toggleSeleccion(b.numero, div));
+    }
+    grid.appendChild(div);
+  });
+}
+
+function toggleSeleccion(numero, el){
+  if (seleccionados.has(numero)) {
+    seleccionados.delete(numero);
+    el.classList.remove("seleccionado");
+  } else {
+    seleccionados.add(numero);
+    el.classList.add("seleccionado");
+  }
+  actualizarBarra();
+}
+
+function actualizarBarra(){
+  const barra = document.getElementById("barraSeleccion");
+  const cantidad = seleccionados.size;
+  document.getElementById("cantidadSeleccion").textContent = cantidad;
+  const total = cantidad * Number(config.precioBoleto || 0);
+  document.getElementById("totalSeleccion").textContent = (config.moneda || "") + total;
+  barra.classList.toggle("oculta", cantidad === 0);
+}
+
+document.getElementById("btnLimpiar").addEventListener("click", () => {
+  seleccionados.clear();
+  document.querySelectorAll(".boleto.seleccionado").forEach(el => el.classList.remove("seleccionado"));
+  actualizarBarra();
+});
+
+document.getElementById("btnReservar").addEventListener("click", () => {
+  document.getElementById("overlayModal").classList.remove("oculto");
+});
+document.getElementById("btnCancelarModal").addEventListener("click", () => {
+  document.getElementById("overlayModal").classList.add("oculto");
+});
+
+document.getElementById("btnConfirmarModal").addEventListener("click", async () => {
+  const nombre = document.getElementById("campoNombre").value.trim();
+  const telefono = document.getElementById("campoTelefono").value.trim();
+  const email = document.getElementById("campoEmail").value.trim();
+  const msj = document.getElementById("mensajeModal");
+  msj.className = "";
+
+  if (!nombre || !telefono) {
+    msj.textContent = "Por favor completa nombre y teléfono.";
+    msj.className = "error";
+    return;
+  }
+
+  const boton = document.getElementById("btnConfirmarModal");
+  boton.disabled = true; boton.textContent = "Enviando…";
+
+  try {
+    const resp = await fetch(URL_API, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "reservar",
+        boletos: Array.from(seleccionados),
+        nombre, telefono, email
+      })
+    });
+    const data = await resp.json();
+
+    if (data.exito) {
+      msj.textContent = "¡Listo! Envía tu comprobante de pago a " + data.contacto + " para confirmar tus boletos.";
+      msj.className = "exito";
+      seleccionados.clear();
+      setTimeout(async () => {
+        document.getElementById("overlayModal").classList.add("oculto");
+        boton.disabled = false; boton.textContent = "Confirmar reserva";
+        await cargarDatos();
+        actualizarBarra();
+      }, 2200);
+    } else {
+      msj.textContent = data.mensaje || "Ocurrió un error.";
+      msj.className = "error";
+      boton.disabled = false; boton.textContent = "Confirmar reserva";
+      if (data.ocupados) await cargarDatos();
+    }
+  } catch (err) {
+    msj.textContent = "Error de conexión. Intenta de nuevo.";
+    msj.className = "error";
+    boton.disabled = false; boton.textContent = "Confirmar reserva";
+  }
+});
+
+document.getElementById("buscador").addEventListener("input", (e) => {
+  const q = e.target.value.trim();
+  document.querySelectorAll(".boleto").forEach(el => {
+    el.classList.toggle("oculto", q !== "" && !el.dataset.numero.includes(q));
+  });
+});
+
+cargarDatos();
+</script>
+</body>
+</html>

@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rifa · Panel administrador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --noche:#14132B;
+    --superficie:#1F1E45;
+    --superficie-alta:#2A2960;
+    --dorado:#E8B34C;
+    --dorado-suave:#F4D89A;
+    --crema:#F5F1E6;
+    --rojo:#C1443B;
+    --gris-reservado:#6B6890;
+    --verde-disp:#3E9A6D;
+    --linea:rgba(245,241,230,0.14);
+  }
+  *{box-sizing:border-box;}
+  body{ margin:0; background:var(--noche); color:var(--crema); font-family:'Work Sans', sans-serif; min-height:100vh; }
+
+  /* ---------- LOGIN ---------- */
+  #vistaLogin{
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;
+  }
+  .caja-login{
+    background:var(--superficie); border:2px dashed var(--dorado);
+    border-radius:14px; padding:40px; max-width:360px; width:100%; text-align:center;
+  }
+  .caja-login h1{ font-family:'Anton', sans-serif; font-weight:400; font-size:28px; margin:0 0 6px; }
+  .caja-login p{ color:rgba(245,241,230,0.6); font-size:13px; margin:0 0 24px; }
+  .caja-login input{
+    width:100%; padding:13px 14px; background:var(--noche); border:1px solid var(--linea);
+    border-radius:8px; color:var(--crema); font-size:14px; margin-bottom:14px;
+  }
+  #errorLogin{ color:#f1a49e; font-size:13px; margin-bottom:10px; min-height:16px; }
+
+  .btn{ font-family:'Work Sans', sans-serif; font-weight:600; font-size:14px; padding:12px 20px;
+    border-radius:8px; border:none; cursor:pointer; transition:opacity .15s ease; }
+  .btn:hover{ opacity:0.88; }
+  .btn-primario{ background:var(--dorado); color:var(--noche); width:100%; }
+  .btn-secundario{ background:transparent; color:var(--crema); border:1px solid var(--linea); }
+  .btn-peligro{ background:var(--rojo); color:var(--crema); }
+  .btn-chica{ padding:7px 12px; font-size:12px; border-radius:6px; }
+
+  /* ---------- PANEL ---------- */
+  #vistaPanel{ display:none; }
+  .barra-superior{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:20px 28px; border-bottom:1px solid var(--linea); flex-wrap:wrap; gap:14px;
+  }
+  .barra-superior h1{ font-family:'Anton', sans-serif; font-weight:400; font-size:24px; margin:0; }
+  .barra-superior .eyebrow{ font-family:'Space Mono', monospace; font-size:11px; letter-spacing:0.2em; color:var(--dorado); text-transform:uppercase; }
+
+  .contenido{ max-width:1100px; margin:0 auto; padding:28px; }
+
+  .tarjetas{ display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:14px; margin-bottom:30px; }
+  .tarjeta{ background:var(--superficie); border:1px solid var(--linea); border-radius:12px; padding:18px; }
+  .tarjeta .num{ font-family:'Space Mono', monospace; font-size:30px; font-weight:700; color:var(--dorado); }
+  .tarjeta .lbl{ font-size:12px; opacity:0.7; margin-top:4px; }
+
+  .acciones-globales{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:26px; }
+
+  .panel-tabla{ background:var(--superficie); border:1px solid var(--linea); border-radius:12px; overflow:hidden; }
+  .cabecera-tabla{ display:flex; gap:12px; padding:16px; border-bottom:1px solid var(--linea); flex-wrap:wrap; align-items:center; }
+  .cabecera-tabla input, .cabecera-tabla select{
+    background:var(--noche); border:1px solid var(--linea); color:var(--crema);
+    padding:9px 12px; border-radius:7px; font-size:13px; font-family:'Work Sans', sans-serif;
+  }
+  table{ width:100%; border-collapse:collapse; font-size:13px; }
+  thead th{ text-align:left; padding:10px 16px; font-family:'Space Mono', monospace; font-size:11px; text-transform:uppercase; letter-spacing:0.06em; color:var(--dorado-suave); border-bottom:1px solid var(--linea); }
+  tbody td{ padding:10px 16px; border-bottom:1px solid rgba(245,241,230,0.06); }
+  tbody tr:hover{ background:rgba(245,241,230,0.03); }
+  .badge{ padding:4px 10px; border-radius:20px; font-size:11px; font-family:'Space Mono', monospace; font-weight:700; display:inline-block; }
+  .badge.Disponible{ background:rgba(62,154,109,0.2); color:#8fd6ae; }
+  .badge.Reservado{ background:rgba(107,104,144,0.3); color:#c7c5e0; }
+  .badge.Pagado{ background:rgba(193,68,59,0.2); color:#f1a49e; }
+  .fila-acciones{ display:flex; gap:6px; flex-wrap:wrap; }
+
+  .overlay{ position:fixed; inset:0; background:rgba(10,10,20,0.75); display:flex; align-items:center; justify-content:center; padding:20px; z-index:50; }
+  .overlay.oculto{ display:none; }
+  .modal-chico{ background:var(--superficie); border:2px dashed var(--dorado); border-radius:14px; max-width:420px; width:100%; padding:28px; }
+  .modal-chico h2{ font-family:'Anton', sans-serif; font-weight:400; font-size:22px; margin:0 0 12px; }
+  .modal-chico p{ font-size:14px; color:rgba(245,241,230,0.8); margin:0 0 16px; }
+  .modal-chico input{ width:100%; padding:12px; background:var(--noche); border:1px solid var(--linea); border-radius:8px; color:var(--crema); margin-bottom:14px; }
+  .fila-modal{ display:flex; gap:10px; }
+  .fila-modal .btn{ flex:1; }
+
+  #cajaGanador{ background:var(--superficie-alta); border:2px dashed var(--dorado); border-radius:12px; padding:22px; text-align:center; margin-bottom:26px; display:none; }
+  #cajaGanador .num-ganador{ font-family:'Anton', sans-serif; font-size:44px; color:var(--dorado); }
+
+  #toast{ position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--superficie-alta); border:1px solid var(--dorado); padding:12px 20px; border-radius:8px; font-size:13px; display:none; z-index:100; }
+</style>
+</head>
+<body>
+
+<div id="vistaLogin">
+  <div class="caja-login">
+    <h1>Panel administrador</h1>
+    <p>Ingresa la contraseña configurada en tu hoja de Google Sheets.</p>
+    <input type="password" id="campoPassword" placeholder="Contraseña">
+    <div id="errorLogin"></div>
+    <button class="btn btn-primario" id="btnLogin">Ingresar</button>
+  </div>
+</div>
+
+<div id="vistaPanel">
+  <div class="barra-superior">
+    <div>
+      <div class="eyebrow">Consola administradora</div>
+      <h1 id="tituloPanel">Rifa Online</h1>
+    </div>
+    <button class="btn btn-secundario btn-chica" id="btnSalir">Cerrar sesión</button>
+  </div>
+
+  <div class="contenido">
+    <div class="tarjetas">
+      <div class="tarjeta"><div class="num" id="statTotal">—</div><div class="lbl">Boletos totales</div></div>
+      <div class="tarjeta"><div class="num" id="statDisp">—</div><div class="lbl">Disponibles</div></div>
+      <div class="tarjeta"><div class="num" id="statRes">—</div><div class="lbl">Reservados</div></div>
+      <div class="tarjeta"><div class="num" id="statPag">—</div><div class="lbl">Pagados</div></div>
+      <div class="tarjeta"><div class="num" id="statRecaudado">—</div><div class="lbl">Recaudado</div></div>
+    </div>
+
+    <div id="cajaGanador">
+      <div class="lbl" style="font-family:'Space Mono',monospace; letter-spacing:0.15em; text-transform:uppercase; font-size:11px; color:var(--dorado-suave);">Boleto ganador</div>
+      <div class="num-ganador" id="numGanador">—</div>
+      <div id="datosGanador" style="font-size:14px; margin-top:6px;"></div>
+    </div>
+
+    <div class="acciones-globales">
+      <button class="btn btn-secundario" id="btnRefrescar">Actualizar datos</button>
+      <button class="btn btn-secundario" id="btnExportar">Exportar CSV</button>
+      <button class="btn btn-secundario" id="btnSortear">Sortear ganador</button>
+      <button class="btn btn-peligro" id="btnReiniciar">Reiniciar rifa</button>
+    </div>
+
+    <div class="panel-tabla">
+      <div class="cabecera-tabla">
+        <input type="text" id="buscadorAdmin" placeholder="Buscar por número, nombre o teléfono…" style="flex:1; min-width:200px;">
+        <select id="filtroEstado">
+          <option value="">Todos los estados</option>
+          <option value="Disponible">Disponible</option>
+          <option value="Reservado">Reservado</option>
+          <option value="Pagado">Pagado</option>
+        </select>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Número</th><th>Estado</th><th>Comprador</th><th>Teléfono</th><th>Fecha</th><th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody id="cuerpoTabla"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal confirmar reinicio -->
+<div class="overlay oculto" id="overlayReinicio">
+  <div class="modal-chico">
+    <h2>Reiniciar la rifa</h2>
+    <p>Esta acción borrará TODOS los compradores y dejará todos los boletos como "Disponible". No se puede deshacer.</p>
+    <p>Escribe <strong>REINICIAR</strong> para confirmar:</p>
+    <input type="text" id="campoConfirmarReinicio" placeholder="REINICIAR">
+    <div class="fila-modal">
+      <button class="btn btn-secundario" id="btnCancelarReinicio">Cancelar</button>
+      <button class="btn btn-peligro" id="btnConfirmarReinicio">Sí, reiniciar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ============================================================
+// ¡IMPORTANTE! Pega aquí la misma URL de Apps Script que usaste
+// en index.html (termina en /exec)
+// ============================================================
+const URL_API = "https://script.google.com/macros/s/AKfycbx4ypHCW0OJxXPkvFPCul-5qbDoneTorEzGEs6XsReKIs7OU_AgHtx1CitmHXY4NbAo/exec";
+
+let passwordSesion = "";
+let boletosCache = [];
+let configCache = {};
+
+function mostrarToast(texto){
+  const t = document.getElementById("toast");
+  t.textContent = texto;
+  t.style.display = "block";
+  setTimeout(() => t.style.display = "none", 3000);
+}
+
+async function llamarAPI(payload){
+  const resp = await fetch(URL_API, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(Object.assign({ password: passwordSesion }, payload))
+  });
+  return resp.json();
+}
+
+document.getElementById("btnLogin").addEventListener("click", intentarLogin);
+document.getElementById("campoPassword").addEventListener("keydown", e => { if (e.key === "Enter") intentarLogin(); });
+
+async function intentarLogin(){
+  const pass = document.getElementById("campoPassword").value;
+  const err = document.getElementById("errorLogin");
+  err.textContent = "";
+  if (!pass) { err.textContent = "Ingresa una contraseña."; return; }
+
+  const btn = document.getElementById("btnLogin");
+  btn.disabled = true; btn.textContent = "Verificando…";
+
+  try {
+    const resp = await fetch(URL_API, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "login", password: pass })
+    });
+    const data = await resp.json();
+    if (data.exito) {
+      passwordSesion = pass;
+      sessionStorage.setItem("rifa_admin_pass", pass);
+      document.getElementById("vistaLogin").style.display = "none";
+      document.getElementById("vistaPanel").style.display = "block";
+      cargarPanel();
+    } else {
+      err.textContent = data.mensaje || "Contraseña incorrecta.";
+    }
+  } catch (e) {
+    err.textContent = "Error de conexión.";
+  } finally {
+    btn.disabled = false; btn.textContent = "Ingresar";
+  }
+}
+
+document.getElementById("btnSalir").addEventListener("click", () => {
+  sessionStorage.removeItem("rifa_admin_pass");
+  location.reload();
+});
+
+// Reintentar sesión guardada
+window.addEventListener("DOMContentLoaded", () => {
+  const guardada = sessionStorage.getItem("rifa_admin_pass");
+  if (guardada) {
+    document.getElementById("campoPassword").value = guardada;
+    intentarLogin();
+  }
+});
+
+async function cargarPanel(){
+  const data = await llamarAPI({ action: "listarAdmin" });
+  if (!data.exito) { mostrarToast(data.mensaje); return; }
+  boletosCache = data.boletos;
+  configCache = data.config;
+  document.getElementById("tituloPanel").textContent = configCache.nombreRifa || "Rifa Online";
+  pintarTabla();
+  cargarEstadisticas();
+  cargarGanador();
+}
+
+async function cargarEstadisticas(){
+  const data = await llamarAPI({ action: "estadisticas" });
+  if (!data.exito) return;
+  document.getElementById("statTotal").textContent = data.total;
+  document.getElementById("statDisp").textContent = data.disponibles;
+  document.getElementById("statRes").textContent = data.reservados;
+  document.getElementById("statPag").textContent = data.pagados;
+  document.getElementById("statRecaudado").textContent = (configCache.moneda || "") + data.recaudado;
+}
+
+async function cargarGanador(){
+  try {
+    const resp = await fetch(URL_API + "?action=ganador");
+    const data = await resp.json();
+    if (data.exito && data.ganador) {
+      document.getElementById("cajaGanador").style.display = "block";
+      document.getElementById("numGanador").textContent = "#" + data.ganador.numero;
+      document.getElementById("datosGanador").textContent = data.ganador.nombre + " · " + data.ganador.telefono;
+    }
+  } catch(e) {}
+}
+
+function pintarTabla(){
+  const cuerpo = document.getElementById("cuerpoTabla");
+  const filtroTexto = document.getElementById("buscadorAdmin").value.toLowerCase();
+  const filtroEstado = document.getElementById("filtroEstado").value;
+
+  cuerpo.innerHTML = "";
+  boletosCache
+    .filter(b => !filtroEstado || b.estado === filtroEstado)
+    .filter(b => !filtroTexto ||
+      b.numero.toLowerCase().includes(filtroTexto) ||
+      (b.nombre || "").toLowerCase().includes(filtroTexto) ||
+      (b.telefono || "").toLowerCase().includes(filtroTexto))
+    .forEach(b => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td><strong>${b.numero}</strong></td>
+        <td><span class="badge ${b.estado}">${b.estado}</span></td>
+        <td>${b.nombre || "—"}</td>
+        <td>${b.telefono || "—"}</td>
+        <td style="font-family:'Space Mono',monospace; font-size:12px;">${b.fechaReserva || "—"}</td>
+        <td class="fila-acciones">
+          ${b.estado === "Reservado" ? `<button class="btn btn-primario btn-chica" data-accion="pagar" data-num="${b.numero}">Confirmar pago</button>` : ""}
+          ${b.estado !== "Disponible" ? `<button class="btn btn-secundario btn-chica" data-accion="liberar" data-num="${b.numero}">Liberar</button>` : ""}
+        </td>
+      `;
+      cuerpo.appendChild(tr);
+    });
+
+  cuerpo.querySelectorAll("button[data-accion]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      const numero = btn.dataset.num;
+      const accion = btn.dataset.accion;
+      btn.disabled = true;
+      let data;
+      if (accion === "pagar") {
+        data = await llamarAPI({ action: "actualizarEstado", numero, estado: "Pagado" });
+      } else {
+        data = await llamarAPI({ action: "liberarBoleto", numero });
+      }
+      mostrarToast(data.mensaje);
+      await cargarPanel();
+    });
+  });
+}
+
+document.getElementById("buscadorAdmin").addEventListener("input", pintarTabla);
+document.getElementById("filtroEstado").addEventListener("change", pintarTabla);
+document.getElementById("btnRefrescar").addEventListener("click", cargarPanel);
+
+document.getElementById("btnSortear").addEventListener("click", async () => {
+  const data = await llamarAPI({ action: "sortearGanador" });
+  if (data.exito) {
+    mostrarToast("¡Ganador sorteado entre " + data.totalParticipantes + " boletos pagados!");
+    cargarGanador();
+  } else {
+    mostrarToast(data.mensaje);
+  }
+});
+
+document.getElementById("btnExportar").addEventListener("click", () => {
+  let csv = "Numero,Estado,Nombre,Telefono,Email,FechaReserva\n";
+  boletosCache.forEach(b => {
+    csv += [b.numero, b.estado, b.nombre, b.telefono, b.email, b.fechaReserva]
+      .map(v => `"${(v || "").toString().replace(/"/g, '""')}"`).join(",") + "\n";
+  });
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "boletos_rifa.csv"; a.click();
+});
+
+// Reinicio
+document.getElementById("btnReiniciar").addEventListener("click", () => {
+  document.getElementById("overlayReinicio").classList.remove("oculto");
+});
+document.getElementById("btnCancelarReinicio").addEventListener("click", () => {
+  document.getElementById("overlayReinicio").classList.add("oculto");
+  document.getElementById("campoConfirmarReinicio").value = "";
+});
+document.getElementById("btnConfirmarReinicio").addEventListener("click", async () => {
+  const texto = document.getElementById("campoConfirmarReinicio").value;
+  const data = await llamarAPI({ action: "reiniciarRifa", confirmar: texto });
+  mostrarToast(data.mensaje);
+  if (data.exito) {
+    document.getElementById("overlayReinicio").classList.add("oculto");
+    document.getElementById("campoConfirmarReinicio").value = "";
+    cargarPanel();
+  }
+});
+</script>
+</body>
+</html>
